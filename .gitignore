@@ -1,0 +1,12 @@
+# OS
+.DS_Store          # macOS metadata file (Finder layout, colors, etc.)
+Thumbs.db          # Windows thumbnail cache
+
+# Editor
+.vscode/           # VS Code workspace settings (your personal layout, extensions)
+.idea/             # JetBrains IDE project config
+*.swp              # Vim temporary/swap files (created while editing)
+
+# Build
+node_modules/      # npm dependencies (reinstallable via package.json, huge)
+dist/              # Compiled/bundled output (regenerable)   
