@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Frogger</title>
+  <style>
+    * { margin: 0; padding: 0; }
+    body { background: #111; display: flex; align-items: center; justify-content: center; height: 100vh; overflow: hidden; }
+    canvas { border: 2px solid #333; }
+  </style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<script>
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+
+let GRID, COLS, ROWS;
+let frog, score, gameOver;
+
+// Slower base speeds
+const laneConfigs = [
+  { rowOffset: 7, speed: 1.0, dir: 1 },
+  { rowOffset: 6, speed: 1.4, dir: -1 },
+  { rowOffset: 5, speed: 1.2, dir: 1 },
+  { rowOffset: 4, speed: 1.8, dir: -1 },
+  { rowOffset: 3, speed: 1.5, dir: 1 },
+];
+
+let lanes = [];
+
+function resize() {
+  const w = Math.max(window.innerWidth * 0.5, 400);
+  const h = Math.max(window.innerHeight * 0.5, 480);
+  canvas.width = w;
+  canvas.height = h;
+
+  COLS = Math.floor(w / 40);
+  ROWS = 12;
+  GRID = Math.floor(w / COLS);
+  canvas.width = COLS * GRID;
+  canvas.height = ROWS * GRID;
+
+  lanes = laneConfigs.map(cfg => ({
+    y: cfg.rowOffset,
+    speed: cfg.speed * (GRID / 40),  // scale speed with cell size
+    dir: cfg.dir,
+    cars: []
+  }));
+
+  lanes.forEach(lane => {
+    for (let i = 0; i < 3; i++) {
+      lane.cars.push({ x: i * (canvas.width / 3) + Math.random() * GRID });
+    }
+  });
+
+  if (!frog || gameOver) {
+    frog = { x: Math.floor(COLS / 2), y: ROWS - 1 };
+    score = 0;
+    gameOver = false;
+  } else {
+    frog.x = Math.min(frog.x, COLS - 1);
+    frog.y = Math.min(frog.y, ROWS - 1);
+  }
+}
+
+window.addEventListener('resize', resize);
+resize();
+
+document.addEventListener('keydown', e => {
+  if (gameOver) { frog = { x: Math.floor(COLS / 2), y: ROWS - 1 }; score = 0; gameOver = false; return; }
+  switch (e.key) {
+    case 'ArrowUp':    if (frog.y > 0) frog.y--; break;
+    case 'ArrowDown':  if (frog.y < ROWS - 1) frog.y++; break;
+    case 'ArrowLeft':  if (frog.x > 0) frog.x--; break;
+    case 'ArrowRight': if (frog.x < COLS - 1) frog.x++; break;
+  }
+});
+
+function checkCollision() {
+  const fx = frog.x * GRID + GRID / 2;
+  for (const lane of lanes) {
+    if (frog.y !== lane.y) continue;
+    for (const car of lane.cars) {
+      const cx = car.x + GRID / 2;
+      if (Math.abs(fx - cx) < GRID * 0.8) { gameOver = true; return; }
+    }
+  }
+}
+
+function checkWin() {
+  if (frog.y === 0) { score++; frog = { x: Math.floor(COLS / 2), y: ROWS - 1 }; }
+}
+
+function update() {
+  for (const lane of lanes) {
+    for (const car of lane.cars) {
+      car.x += lane.speed * lane.dir;
+      if (lane.dir === 1 && car.x > canvas.width) car.x = -GRID;
+      if (lane.dir === -1 && car.x < -GRID) car.x = canvas.width;
+    }
+  }
+  checkCollision();
+  checkWin();
+}
+
+function draw() {
+  ctx.fillStyle = '#1a1a2e';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  ctx.fillStyle = '#2d5016';
+  ctx.fillRect(0, 0, canvas.width, GRID);
+  ctx.fillRect(0, (ROWS - 1) * GRID, canvas.width, GRID);
+
+  ctx.fillStyle = '#333';
+  ctx.fillRect(0, 3 * GRID, canvas.width, 5 * GRID);
+
+  ctx.fillStyle = '#e74c3c';
+  for (const lane of lanes) {
+    for (const car of lane.cars) {
+      ctx.fillRect(car.x, lane.y * GRID + GRID * 0.1, GRID, GRID * 0.8);
+    }
+  }
+
+  if (!gameOver) {
+    ctx.fillStyle = '#2ecc71';
+    ctx.beginPath();
+    ctx.arc(frog.x * GRID + GRID / 2, frog.y * GRID + GRID / 2, GRID / 2 - 4, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  ctx.fillStyle = '#fff';
+  ctx.font = `${Math.max(14, GRID * 0.4)}px monospace`;
+  ctx.fillText('Score: ' + score, 10, GRID * 0.6);
+
+  if (gameOver) {
+    ctx.fillStyle = 'rgba(0,0,0,0.7)';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = '#fff';
+    ctx.font = `${GRID * 0.7}px monospace`;
+    ctx.textAlign = 'center';
+    ctx.fillText('GAME OVER', canvas.width / 2, canvas.height / 2 - 10);
+    ctx.font = `${GRID * 0.35}px monospace`;
+    ctx.fillText('Press any key to restart', canvas.width / 2, canvas.height / 2 + 20);
+    ctx.textAlign = 'left';
+  }
+}
+
+function loop() { update(); draw(); requestAnimationFrame(loop); }
+loop();
+</script>
+</body>
+</html>   
