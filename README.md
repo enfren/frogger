@@ -2,6 +2,8 @@
 
 A simple Frogger-style game built with vanilla JavaScript and the Canvas API. No dependencies, no build step.
 
+**[Play it here →](https://enfren.github.io/frogger/)**
+
 ## How to Play
 
 Open `index.html` in any modern browser.
